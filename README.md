@@ -31,11 +31,29 @@
   <a href="https://www.splitin.net/tech-stack/open-internal-tools/vscode-agent-router">www.splitin.net/tech-stack/open-internal-tools/vscode-agent-router</a>
 </p>
 
-<p align="center">
-  <img src="docs/banner.webp" alt="vscode-agent-router by SplitInTech — Route developer tasks across agents inside VS Code">
-</p>
+**Find an available specialist and choose whether to ask a question, open a handoff or follow a job.**
 
-# One Cursor agent. Official Claude, Codex, and Slack. No scraped UIs.
+![Example listing of editor peers, configured transports and declared capabilities](docs/screenshots/overview.png)
+
+*Local view of catalog/peers.json. A listed peer may still require an installed extension, CLI session or account.*
+
+[Setup](#getting-started) · [Editor commands](#commands) · [MCP tools](#mcp-tools) · [Peer catalogue](#peers) · [IDE handoff](#ide-handoff)
+
+## Pick the route before sending work
+
+| Goal | Start here | Verify |
+| --- | --- | --- |
+| Find a reviewer | Check the peers list and inspect supported capabilities. | The peer is available in this editor or through an authenticated transport. |
+| Continue work in another editor | Choose an IDE handoff and inspect the prompt and destination. | The expected local workspace opened and the receiving extension accepted it. |
+| Track a longer task | Inspect the Jobs view and the configured runtime. | The job has a provider identifier and a result you can retrieve. |
+
+To inspect the bundled data without dispatching a request, run this in the project directory.
+
+```sh
+node -e 'for (const p of require("./catalog/peers.json").peers) console.log(p.title, Object.keys(p.transports), p.capabilities)'
+```
+
+Try a read-only handoff on a sample project before using real code. If a listed peer is unavailable, check its extension or CLI and the selected runtime. Inspect existing jobs before submitting a duplicate.
 
 A Cursor (or VS Code) extension that **routes** work. The agent in this window — any model — calls small MCP tools. For **Claude / Codex / ChatGPT**, the router **opens the official extension** (`vscode://splitin.agent-router/launch`). It does **not** run `claude -p`, `codex exec`, or those vendors’ HTTP APIs. GitHub / Railway / Slack CLI stay as tools. Cursor Cloud API is available only when you pass `runtime=cloud`.
 
@@ -349,10 +367,6 @@ Then in Cursor:
 
 Own this dispatcher end to end — or explore SplitIn tech careers — at **[https://www.splitin.net/careers-requests](https://www.splitin.net/careers-requests)**.
 
-<p align="center">
-  <img src="docs/banner.webp" alt="vscode-agent-router by SplitInTech — Route developer tasks across agents inside VS Code">
-</p>
-
 ## License
 
 MIT. See [LICENSE](LICENSE). Program rules live with the hub: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -364,6 +378,6 @@ This product is maintained at [vscode-agent-router](https://github.com/splitinte
 
 ## Standalone prompt catalog
 
-The extension and MCP builds include a pinned Ideation prompt catalog, so an adjacent checkout is not required. Explicit `agentRouter.promptsDir` or `AGENT_ROUTER_PROMPTS_DIR` configuration takes precedence; existing sibling and personal catalogs remain supported. The bundled snapshot is a generated consumer of [Ideation Loop System](https://github.com/splitintech/ideation-loop-system), with per-file provenance in [prompt-catalog.json](docs/migration/prompt-catalog.json). Update `prompts/` and run `npm run sync:prompts` to regenerate `src/core/bundledPrompts.ts` when deliberately upgrading the catalog.
+The extension and MCP builds include a pinned Ideation prompt catalog, so an adjacent checkout is not required. Explicit `agentRouter.promptsDir` or `AGENT_ROUTER_PROMPTS_DIR` configuration takes precedence; existing sibling and personal catalogs remain supported. The bundled snapshot is a generated consumer of [Ideation Loop System](https://github.com/splitintech/revolver), with per-file provenance in [prompt-catalog.json](docs/migration/prompt-catalog.json). Update `prompts/` and run `npm run sync:prompts` to regenerate `src/core/bundledPrompts.ts` when deliberately upgrading the catalog.
 
 Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run package`. The VSIX retains extension ID `splitin.agent-router`. Publishing to either marketplace remains a separate, credentialed release action.
