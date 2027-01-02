@@ -38,4 +38,6 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable -o "$RUNNER_TEMP/code.tar.gz"
           tar -xzf "$RUNNER_TEMP/code.tar.gz" -C "$RUNNER_TEMP"
+          sudo chown root:root "$RUNNER_TEMP/VSCode-linux-x64/chrome-sandbox"
+          sudo chmod 4755 "$RUNNER_TEMP/VSCode-linux-x64/chrome-sandbox"
           xvfb-run -a bash scripts/check-editor.sh "$RUNNER_TEMP/VSCode-linux-x64/bin/code" "$PWD"/agent-router-*.vsix
