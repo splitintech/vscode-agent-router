@@ -7,7 +7,7 @@ export class JobItem extends vscode.TreeItem {
     super(`${job.peer} ${job.status}`, vscode.TreeItemCollapsibleState.None);
     this.id = job.id;
     this.description = age(job.createdAt);
-    this.tooltip = job.error || job.stdout || job.url || job.id;
+    this.tooltip = job.error || job.stdout || job.stderr || job.url || job.id;
     this.iconPath = new vscode.ThemeIcon(iconFor(job.status));
     this.contextValue = "agentRouterJob";
     this.command = { command: "agentRouter.openJob", title: "Open job", arguments: [job] };

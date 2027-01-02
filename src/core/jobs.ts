@@ -9,6 +9,7 @@ export interface Job {
   updatedAt: string;
   url?: string;
   stdout?: string;
+  stderr?: string;
   error?: string;
   prompt?: string;
   remoteId?: string;
@@ -74,6 +75,7 @@ export class JobStore {
     runId?: string;
     url?: string;
     stdout?: string;
+    stderr?: string;
     error?: string;
     ok: boolean;
     status?: JobStatus;
@@ -89,6 +91,7 @@ export class JobStore {
       updatedAt: now,
       url: input.url,
       stdout: input.stdout,
+      stderr: input.stderr,
       error: input.error,
       prompt: input.prompt,
       remoteId: input.remoteId,
