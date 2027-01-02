@@ -167,7 +167,7 @@ cursor --install-extension splitin.agent-router
 npm run package
 ```
 
-In Cursor: **Extensions: Install from VSIX…** → `agent-router-0.1.0.vsix`. Reload. Or F5 **Run Agent Router Extension** (`.vscode/launch.json`).
+In Cursor: **Extensions: Install from VSIX…** → `agent-router-0.1.1.vsix`. Reload. Or F5 **Run Agent Router Extension** (`.vscode/launch.json`).
 
 Publish a release (needs `VSCE_PAT` + `OVSX_PAT` in the environment):
 
@@ -175,16 +175,15 @@ Publish a release (needs `VSCE_PAT` + `OVSX_PAT` in the environment):
 npm run publish:marketplaces
 ```
 
-On activate the extension registers MCP via Cursor `cursor.mcp.registerServer` when that API exists, otherwise it spawns `dist/mcp.js`. After install, a Cursor agent of any model can call the tools without a project `mcp.json`.
-
-Keep the stdio binary for Claude Code or Codex MCP configs (and for the hub’s “reply as a peer” path):
+The extension registers its packaged stdio server with Cursor or the VS Code MCP definition provider when the editor exposes that API. On earlier editors, open the Agent Router output and copy the absolute path it prints into your client configuration. Set `AGENT_ROUTER_CWD` to the same workspace opened in the editor so its Jobs view can read the results. The client starts and owns its server process.
 
 ```json
 {
   "mcpServers": {
     "agent-router": {
       "command": "node",
-      "args": ["dist/mcp.js"]
+      "args": ["/absolute/path/to/installed/extension/dist/mcp.js"],
+      "env": { "AGENT_ROUTER_CWD": "/absolute/path/to/workspace" }
     }
   }
 }
@@ -259,7 +258,7 @@ slack api chat.postMessage channel=C0123456789 text="Hello from Agent Router"
 
 Launches (`action=launch`) write a JobStore row. The extension polls every `agentRouter.pollIntervalMs` (default 15s) and **POSTs ideation HQ** `POST {hqUrl}/hooks/jobs` with `x-agent-router-secret` (`AGENT_ROUTER_JOBS_SECRET`) so failed jobs stay on the Slack thread.
 
-Cursor Cloud: `GET https://api.cursor.com/v1/agents/{id}` (`CURSOR_API_KEY`) when you explicitly pass `runtime=cloud`.
+For `runtime=cloud`, the router saves the Cursor agent ID and the original run ID. It polls `GET https://api.cursor.com/v1/agents/{id}/runs/{runId}` with `CURSOR_API_KEY` and displays the result in the workspace Jobs view. Use MCP `cancel_job` to request cancellation of an active run. An earlier job with only an agent ID can be reconciled when the provider returns exactly one run.
 
 Set `agentRouter.hqUrl` / `AGENT_ROUTER_HQ_URL` and optional `agentRouter.projectId`. Set `agentRouter.notifySlackOnJobComplete` and a channel to post when a job hits succeeded/failed.
 
@@ -381,3 +380,5 @@ This product is maintained at [vscode-agent-router](https://github.com/splitinte
 The extension and MCP builds include a pinned Ideation prompt catalog, so an adjacent checkout is not required. Explicit `agentRouter.promptsDir` or `AGENT_ROUTER_PROMPTS_DIR` configuration takes precedence; existing sibling and personal catalogs remain supported. The bundled snapshot is a generated consumer of [Ideation Loop System](https://github.com/splitintech/revolver), with per-file provenance in [prompt-catalog.json](docs/migration/prompt-catalog.json). Update `prompts/` and run `npm run sync:prompts` to regenerate `src/core/bundledPrompts.ts` when deliberately upgrading the catalog.
 
 Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run package`. The VSIX retains extension ID `splitin.agent-router`. Publishing to either marketplace remains a separate, credentialed release action.
+
+The Jobs view opens the recorded result even when a job has no provider URL. OS handoffs appear as `handed_off`. Use **Agent Router: Import an Earlier Job into This Workspace** to select an entry from the older shared editor history.

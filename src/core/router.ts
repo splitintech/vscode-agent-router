@@ -27,6 +27,7 @@ export function createContext(
   return {
     cwd: overrides.cwd ?? process.cwd(),
     env: overrides.env ?? process.env,
+    extensionIds: overrides.extensionIds,
     settings: { ...DEFAULT_SETTINGS, ...overrides.settings },
   };
 }
@@ -114,7 +115,13 @@ export class AgentRouter {
         };
       }
     }
-    const result = await adapter.route({ ...req, prompt }, this.ctx);
+    let result: RouteResult;
+    try {
+      result = await adapter.route({ ...req, prompt }, this.ctx);
+    } catch (error) {
+      result = { ok: false, peer: peer.id, action: req.action, runtime: req.runtime ?? "local",
+        transport: req.transport ?? "cli", error: (error as Error).message };
+    }
 
     if (req.action === "launch") {
       const extracted = extractJobRef(`${result.stdout ?? ""}\n${result.stderr ?? ""}`);
@@ -123,8 +130,11 @@ export class AgentRouter {
         runtime: result.runtime,
         prompt,
         remoteId: result.jobId || extracted.jobId,
+        runId: result.runId,
         url: result.url || extracted.url,
-        stdout: result.stdout,
+        stdout: result.stdout ?? (result.data === undefined ? undefined : JSON.stringify(result.data)),
+        status: result.runtime === "ide" ? "handed_off"
+          : result.runtime === "cloud" && peer.id === "cursor" ? "running" : "succeeded",
         error: result.error,
         ok: result.ok,
       });

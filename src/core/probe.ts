@@ -8,9 +8,9 @@ interface CursorMcpFile {
   mcpServers?: Record<string, { command?: string; url?: string }>;
 }
 
-function readMcpConfig(): CursorMcpFile {
+function readMcpConfig(cwd: string): CursorMcpFile {
   const paths = [
-    join(process.cwd(), ".cursor", "mcp.json"),
+    join(cwd, ".cursor", "mcp.json"),
     join(homedir(), ".cursor", "mcp.json"),
   ];
   for (const path of paths) {
@@ -51,7 +51,7 @@ export async function probePeer(
   }
 
   if (peer.transports.mcp) {
-    const config = readMcpConfig();
+    const config = readMcpConfig(ctx.cwd);
     const name = peer.transports.mcp.configName;
     const found = Boolean(config.mcpServers?.[name]);
     available.mcp = found;
@@ -64,9 +64,9 @@ export async function probePeer(
     const installed = ctx.extensionIds
       ? ctx.extensionIds.includes(peer.ide.extensionId)
       : undefined;
-    available.ide = installed ?? true;
+    if (installed !== undefined) available.ide = installed;
     detail.ide =
-      installed === false
+      installed === undefined ? "Editor extension inventory unavailable" : installed === false
         ? `${peer.ide.extensionId} not installed`
         : peer.ide.extensionId;
   }

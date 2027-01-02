@@ -9,21 +9,20 @@ export async function openExternalUri(uri: string): Promise<void> {
   if (!shouldOpenExternalUri()) return;
   const platform = process.platform;
   if (platform === "darwin") {
-    await spawnDetached("open", [uri]);
+    await openUri("open", [uri]);
     return;
   }
   if (platform === "win32") {
-    await spawnDetached("cmd", ["/c", "start", "", uri]);
+    await openUri("rundll32.exe", ["url.dll,FileProtocolHandler", uri]);
     return;
   }
-  await spawnDetached("xdg-open", [uri]);
+  await openUri("xdg-open", [uri]);
 }
 
-function spawnDetached(cmd: string, args: string[]): Promise<void> {
+function openUri(cmd: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { detached: true, stdio: "ignore" });
+    const child = spawn(cmd, args, { stdio: "ignore" });
     child.on("error", reject);
-    child.unref();
-    resolve();
+    child.once("close", code => code === 0 ? resolve() : reject(new Error(`Editor opener exited ${code}`)));
   });
 }

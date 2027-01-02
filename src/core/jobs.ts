@@ -1,4 +1,4 @@
-export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "unknown";
+export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "unknown" | "handed_off" | "cancelled";
 
 export interface Job {
   id: string;
@@ -12,14 +12,16 @@ export interface Job {
   error?: string;
   prompt?: string;
   remoteId?: string;
+  runId?: string;
 }
 
 export interface JobPersist {
   load(): Job[];
-  save(jobs: Job[]): void;
+  save?(jobs: Job[]): void;
+  write?(job: Job): Job | void;
 }
 
-const TERMINAL: JobStatus[] = ["succeeded", "failed"];
+const TERMINAL: JobStatus[] = ["succeeded", "failed", "handed_off", "cancelled"];
 
 export function isTerminalStatus(status: JobStatus): boolean {
   return TERMINAL.includes(status);
@@ -39,24 +41,29 @@ export function extractJobRef(text: string): { jobId?: string; url?: string } {
 export class JobStore {
   private jobs = new Map<string, Job>();
 
-  constructor(private persist?: JobPersist) {
-    for (const job of persist?.load() ?? []) {
+  constructor(private persist?: JobPersist) { this.reload(); }
+
+  private reload(): void {
+    for (const job of this.persist?.load() ?? []) {
       this.jobs.set(job.id, job);
     }
   }
 
   list(): Job[] {
+    this.reload();
     return [...this.jobs.values()].reverse().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   get(id: string): Job | undefined {
+    this.reload();
     return this.jobs.get(id);
   }
 
   upsert(job: Job): Job {
-    this.jobs.set(job.id, job);
-    this.persist?.save(this.list());
-    return job;
+    const saved = this.persist?.write?.(job) ?? job;
+    this.jobs.set(saved.id, saved);
+    if (!this.persist?.write) this.persist?.save?.([...this.jobs.values()]);
+    return saved;
   }
 
   recordLaunch(input: {
@@ -64,25 +71,28 @@ export class JobStore {
     runtime: Job["runtime"];
     prompt?: string;
     remoteId?: string;
+    runId?: string;
     url?: string;
     stdout?: string;
     error?: string;
     ok: boolean;
+    status?: JobStatus;
   }): Job {
-    const id = input.remoteId || newJobId();
+    const id = input.runId || input.remoteId || newJobId();
     const now = new Date().toISOString();
     return this.upsert({
       id,
       peer: input.peer,
       runtime: input.runtime,
-      status: input.ok ? "running" : "failed",
+      status: input.ok ? (input.status ?? "running") : "failed",
       createdAt: now,
       updatedAt: now,
       url: input.url,
       stdout: input.stdout,
       error: input.error,
       prompt: input.prompt,
-      remoteId: input.remoteId || id,
+      remoteId: input.remoteId,
+      runId: input.runId,
     });
   }
 }

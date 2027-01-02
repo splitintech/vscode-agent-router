@@ -38,9 +38,11 @@ export async function callHttpApi(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ ok: boolean; status: number; data: unknown; text: string }> {
   const path = call.path ?? "";
-  const url = path.startsWith("http")
-    ? path
-    : `${transport.baseUrl.replace(/\/$/, "")}${path.startsWith("/") ? path : path ? `/${path}` : ""}`;
+  const base = new URL(transport.baseUrl);
+  const url = new URL(path.replace(/^\/(?!\/)/, ""), base.href.replace(/\/?$/, "/"));
+  if (url.origin !== base.origin || url.username || url.password) {
+    return { ok: false, status: 0, data: null, text: "The request must use the configured peer origin." };
+  }
 
   const method = (call.method ?? (call.body ? "POST" : "GET")).toUpperCase();
   const headers: Record<string, string> = {
@@ -58,6 +60,7 @@ export async function callHttpApi(
   try {
     const res = await fetch(url, {
       method,
+      redirect: "error",
       headers,
       body: call.body === undefined ? undefined : JSON.stringify(call.body),
       signal: controller.signal,
@@ -70,6 +73,8 @@ export async function callHttpApi(
       data = text;
     }
     return { ok: res.ok, status: res.status, data, text };
+  } catch (error) {
+    return { ok: false, status: 0, data: null, text: controller.signal.aborted ? "Peer request timed out" : (error as Error).message };
   } finally {
     clearTimeout(timer);
   }

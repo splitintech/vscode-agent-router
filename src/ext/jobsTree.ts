@@ -7,16 +7,10 @@ export class JobItem extends vscode.TreeItem {
     super(`${job.peer} ${job.status}`, vscode.TreeItemCollapsibleState.None);
     this.id = job.id;
     this.description = age(job.createdAt);
-    this.tooltip = job.error || job.url || job.prompt || job.id;
+    this.tooltip = job.error || job.stdout || job.url || job.id;
     this.iconPath = new vscode.ThemeIcon(iconFor(job.status));
     this.contextValue = "agentRouterJob";
-    if (job.url) {
-      this.command = {
-        command: "agentRouter.openJob",
-        title: "Open job",
-        arguments: [job],
-      };
-    }
+    this.command = { command: "agentRouter.openJob", title: "Open job", arguments: [job] };
   }
 }
 
@@ -41,6 +35,8 @@ export class JobsTreeProvider implements vscode.TreeDataProvider<JobItem> {
 
 function iconFor(status: Job["status"]): string {
   if (status === "succeeded") return "pass";
+  if (status === "cancelled") return "circle-slash";
+  if (status === "handed_off") return "link-external";
   if (status === "failed") return "error";
   if (status === "queued") return "clock";
   return "sync~spin";

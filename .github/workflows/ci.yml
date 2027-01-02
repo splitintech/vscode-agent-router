@@ -24,3 +24,18 @@ jobs:
       - run: npm run package
       - run: npm run check:package
       - run: python3 scripts/check-migration.py
+  editor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run package
+      - name: Install and activate the candidate in a fresh VS Code profile
+        timeout-minutes: 5
+        run: |
+          curl --fail --silent --show-error --location --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable -o "$RUNNER_TEMP/code.tar.gz"
+          tar -xzf "$RUNNER_TEMP/code.tar.gz" -C "$RUNNER_TEMP"
+          xvfb-run -a bash scripts/check-editor.sh "$RUNNER_TEMP/VSCode-linux-x64/bin/code" "$PWD"/agent-router-*.vsix

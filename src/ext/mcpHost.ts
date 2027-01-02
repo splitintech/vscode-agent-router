@@ -1,4 +1,3 @@
-import { spawn, type ChildProcess } from "node:child_process";
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { mcpEnv } from "./routerFactory";
@@ -6,10 +5,9 @@ import { mcpEnv } from "./routerFactory";
 interface CursorMcp {
   registerServer?(config: {
     name: string;
-    command: string;
-    args: string[];
-    env?: Record<string, string>;
-  }): vscode.Disposable;
+    server: { command: string; args: string[]; env?: Record<string, string> };
+  }): void;
+  unregisterServer?(name: string): void;
 }
 
 function cursorMcp(): CursorMcp | undefined {
@@ -23,36 +21,31 @@ export function startMcpHost(
 ): vscode.Disposable {
   const mcpJs = join(context.extensionPath, "dist", "mcp.js");
   const env = Object.fromEntries(
-    Object.entries(mcpEnv(context)).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    Object.entries({ ...mcpEnv(context), ELECTRON_RUN_AS_NODE: "1" }).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
   );
   const api = cursorMcp();
 
   if (typeof api?.registerServer === "function") {
     try {
-      const disposable = api.registerServer({
+      api.registerServer({
         name: "agent-router",
-        command: process.execPath,
-        args: [mcpJs],
-        env,
+        server: { command: process.execPath, args: [mcpJs], env },
       });
       output.appendLine("Registered agent-router MCP via vscode.cursor.mcp.registerServer");
-      return disposable;
+      return new vscode.Disposable(() => api.unregisterServer?.("agent-router"));
     } catch (err) {
-      output.appendLine(`cursor.mcp.registerServer failed, spawning stdio: ${(err as Error).message}`);
+      output.appendLine(`Cursor MCP registration failed: ${(err as Error).message}`);
     }
   }
 
-  const child: ChildProcess = spawn(process.execPath, [mcpJs], {
-    cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? context.extensionPath,
-    env,
-    stdio: "pipe",
-  });
-  child.stderr?.on("data", (chunk) => output.append(String(chunk)));
-  child.on("exit", (code) => {
-    output.appendLine(`agent-router MCP child exited ${code}`);
-  });
-  output.appendLine(`Spawned agent-router MCP: ${mcpJs}`);
-  return new vscode.Disposable(() => {
-    child.kill();
-  });
+  if (vscode.lm?.registerMcpServerDefinitionProvider && vscode.McpStdioServerDefinition) {
+    const definition = new vscode.McpStdioServerDefinition("Agent Router", process.execPath, [mcpJs], env);
+    definition.cwd = vscode.workspace.workspaceFolders?.[0]?.uri;
+    return vscode.lm.registerMcpServerDefinitionProvider("agent-router.server", {
+      provideMcpServerDefinitions: () => [definition],
+    });
+  }
+
+  output.appendLine(`Configure your MCP client with command "node" and the absolute argument ${JSON.stringify(mcpJs)}.`);
+  return new vscode.Disposable(() => {});
 }

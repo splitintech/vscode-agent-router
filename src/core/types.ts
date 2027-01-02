@@ -66,6 +66,7 @@ export interface RouteResult {
   runtime: Runtime;
   transport: TransportKind;
   jobId?: string;
+  runId?: string;
   url?: string;
   stdout?: string;
   stderr?: string;

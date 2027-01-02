@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { AgentRouter } from "../core/router";
-import { pollJob } from "../core/poll";
+import { cancelJob, pollJob } from "../core/poll";
 
 function json(data: unknown) {
   return {
@@ -12,7 +12,7 @@ function json(data: unknown) {
 export function createMcpServer(router: AgentRouter): McpServer {
   const server = new McpServer({
     name: "agent-router",
-    version: "0.1.0",
+    version: "0.1.1",
   });
 
   server.registerTool(
@@ -121,7 +121,7 @@ export function createMcpServer(router: AgentRouter): McpServer {
   server.registerTool(
     "list_jobs",
     {
-      description: "List Agent Router cloud jobs (Cursor / Claude / Codex launches).",
+      description: "List this workspace’s jobs, including provider results and launch-only IDE handoffs.",
     },
     async () => json(router.jobs.list()),
   );
@@ -140,10 +140,18 @@ export function createMcpServer(router: AgentRouter): McpServer {
       if (!job) return json({ ok: false, error: `Unknown job ${jobId}` });
       if (!refresh) return json(job);
       const next = await pollJob(job, router.ctx);
-      router.jobs.upsert(next);
-      return json(next);
+      return json(router.jobs.upsert(next));
     },
   );
 
+  server.registerTool("cancel_job", {
+    description: "Request cancellation of an active Cursor run and refresh its provider status.",
+    inputSchema: { jobId: z.string() },
+  }, async ({ jobId }) => {
+    const job = router.jobs.get(jobId);
+    if (!job) return json({ ok: false, error: "Unknown workspace job" });
+    const result = await cancelJob(job, router.ctx);
+    return json(result.job ? { ...result, job: router.jobs.upsert(result.job) } : result);
+  });
   return server;
 }
