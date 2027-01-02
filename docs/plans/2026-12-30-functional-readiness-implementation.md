@@ -41,11 +41,36 @@ Create a regression fixture for each mismatch between declared capabilities and 
 
 **Acceptance.** The installed candidate passes the verified peer matrix and names any qualified version/host restrictions in the release notes.
 
+## Implementation and acceptance, 1 January 2027
+
+1. An external MCP SDK client launched the packaged 0.1.1 server, listed 12 peers and nine tools, and read this repository through both the GitHub CLI and HTTP API. Set `AGENT_ROUTER_CWD` to the folder open in the editor. Current editor hosts register the packaged MCP definition. Earlier hosts print its installed script path for manual setup.
+2. An installed program, present credential or configured MCP entry marks a detected transport. The matrix also records the evidence required to qualify a provider operation.
+3. MCP and the Jobs view share private per-workspace records across processes. An IDE handoff records `handed_off`. Synchronous commands store their output. Cursor Cloud saves the agent and run IDs, polls the originating run and supports cancellation. Tests exercise failed polls, expired credentials, cancellation, recovery of older Cursor jobs with a single provider run, and a late poll after terminal output. A restarted MCP process returned the original successful GitHub job. The extension can import an individually selected older job.
+4. The adapter suite passed 34 tests. TypeScript, prompt checks, the 58-file migration inventory, the packaged MCP handshake and bundled prompt selection passed. Cursor's extension host (editor API 1.151.1) installed and activated 0.1.1 in a disposable profile, discovered the registered native MCP server, called Git through the packaged stdio runtime, reconnected and opened the matching Jobs result. Linux VS Code runs the fresh-profile installation and job smoke as a CI job. On 1 January 2027, the Visual Studio Marketplace listed 0.1.0 and Open VSX returned 404 for 0.1.1.
+
+| Peer | Operation and acceptance |
+| --- | --- |
+| Cursor | The installed editor discovered the router's native MCP registration. Composer is a launch-only handoff. HTTP fixtures cover the cloud launch, interrupted poll, result and cancellation. A live cloud run needs a designated account and repository. |
+| Claude | The packaged prefilled Claude Code URI and prompt selection passed. Its recipient must submit the prompt. |
+| Codex | Handoff and file commands target the OpenAI editor extension. Qualification of an actual reply needs its signed-in account. |
+| ChatGPT | Editor handoff uses the advertised OpenAI extension. An actual reply needs its account. |
+| Slack | CLI and Web API adapters passed fixtures. Message delivery requires a designated workspace and channel. |
+| GitHub | Both CLI and HTTP read this repository through the installed package. The CLI result survived a stdio restart. |
+| Railway | CLI and upstream MCP configuration discovered. CLI/API status or deployment requires a designated project and applicable account credentials. |
+| Vercel | CLI and upstream MCP configuration discovered. CLI/API operations require an authorized account and designated project. |
+| Supabase | CLI and upstream MCP configuration discovered. CLI/API project reads require an authorized account. Database mutations require a test instance. |
+| Stripe | CLI discovered. A live CLI/API operation needs a test-mode account and fixture. |
+| Linear | API and upstream MCP require a configured workspace for a live issue operation. |
+| Ideation HQ | Job-hook fixtures passed. A live project and authenticated hook are required for a delivery receipt. |
+
+The client calls configured upstream MCP tools directly. The router provides CLI and HTTP dispatch. Marketplace publication and operations involving a live provider account have separate acceptance steps in the matrix.
+
 ## Verification
 
 - Run adapter and job fixtures. `npm test`.
 - Compile the extension and MCP runtime. `npm run build`.
 - Verify the extension package contents. `npm run check:package`.
+- Install and exercise the candidate in a disposable editor profile. `bash scripts/check-editor.sh <editor-cli> <vsix> [editor-executable]`.
 
 ## Recovery and handoff
 
@@ -53,9 +78,10 @@ Disable the failing peer capability and retain its external job ID for reconcili
 
 ## Source and test references
 
-- [mcp.example.json](https://github.com/splitintech/vscode-agent-router/blob/eeb47d9f544f36d904209dcad1b34d0c8e5c73cc/mcp.example.json)
-- [src/mcp/createServer.ts](https://github.com/splitintech/vscode-agent-router/blob/eeb47d9f544f36d904209dcad1b34d0c8e5c73cc/src/mcp/createServer.ts)
-- [src/ext/mcpHost.ts](https://github.com/splitintech/vscode-agent-router/blob/eeb47d9f544f36d904209dcad1b34d0c8e5c73cc/src/ext/mcpHost.ts)
-- [src/core/jobs.ts](https://github.com/splitintech/vscode-agent-router/blob/eeb47d9f544f36d904209dcad1b34d0c8e5c73cc/src/core/jobs.ts)
-- [src/extension.ts](https://github.com/splitintech/vscode-agent-router/blob/eeb47d9f544f36d904209dcad1b34d0c8e5c73cc/src/extension.ts)
-- [docs/repository-release.md](https://github.com/splitintech/vscode-agent-router/blob/eeb47d9f544f36d904209dcad1b34d0c8e5c73cc/docs/repository-release.md)
+- [MCP example configuration](../../mcp.example.json)
+- [MCP tools](../../src/mcp/createServer.ts)
+- [Editor MCP registration](../../src/ext/mcpHost.ts)
+- [Workspace job storage](../../src/core/fileJobs.ts)
+- [Editor Jobs commands](../../src/extension.ts)
+- [Editor smoke test](../../scripts/editor-smoke.cjs)
+- [Repository release](../repository-release.md)

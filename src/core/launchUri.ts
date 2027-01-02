@@ -8,7 +8,9 @@ export function encodeRouterLaunchUri(peer: string, prompt: string): string {
   const clipped =
     prompt.length > 7000 ? `${prompt.slice(0, 7000)}\n\n…truncated for the vscode:// URI.` : prompt;
   const query = new URLSearchParams({ peer, prompt: clipped });
-  return `vscode://${ROUTER_URI_AUTHORITY}/launch?${query.toString()}`;
+  const configured = process.env.AGENT_ROUTER_EDITOR_SCHEME || "vscode";
+  const scheme = ["vscode", "vscode-insiders", "cursor"].includes(configured) ? configured : "vscode";
+  return `${scheme}://${ROUTER_URI_AUTHORITY}/launch?${query.toString()}`;
 }
 
 export function parseRouterLaunchQuery(query: string): { peer: string; prompt: string } | null {

@@ -24,3 +24,27 @@ jobs:
       - run: npm run package
       - run: npm run check:package
       - run: python3 scripts/check-migration.py
+      - name: Upload the verified VSIX
+        if: matrix.node == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-router-vsix
+          path: agent-router-*.vsix
+          if-no-files-found: error
+  editor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run package
+      - name: Install and activate the candidate in a fresh VS Code profile
+        timeout-minutes: 5
+        run: |
+          curl --fail --silent --show-error --location --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable -o "$RUNNER_TEMP/code.tar.gz"
+          tar -xzf "$RUNNER_TEMP/code.tar.gz" -C "$RUNNER_TEMP"
+          sudo chown root:root "$RUNNER_TEMP/VSCode-linux-x64/chrome-sandbox"
+          sudo chmod 4755 "$RUNNER_TEMP/VSCode-linux-x64/chrome-sandbox"
+          xvfb-run -a bash scripts/check-editor.sh "$RUNNER_TEMP/VSCode-linux-x64/bin/code" "$PWD"/agent-router-*.vsix

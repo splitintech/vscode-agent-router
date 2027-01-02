@@ -4,10 +4,14 @@ import { AgentRouter, createContext } from "../core/router";
 import { PeerRegistry, loadMergedCatalog } from "../core/registry";
 import { createMcpServer } from "./createServer";
 
+import { JobStore } from "../core/jobs";
+import { workspaceJobFiles } from "../core/fileJobs";
+
+const cwd = process.env.AGENT_ROUTER_CWD || process.cwd();
 const router = new AgentRouter(
   new PeerRegistry(loadMergedCatalog(process.env.AGENT_ROUTER_CATALOG)),
   createContext({
-    cwd: process.env.AGENT_ROUTER_CWD || process.cwd(),
+    cwd,
     extensionIds: process.env.AGENT_ROUTER_EXTENSION_IDS
       ? process.env.AGENT_ROUTER_EXTENSION_IDS.split(",").filter(Boolean)
       : undefined,
@@ -26,6 +30,7 @@ const router = new AgentRouter(
       promptsDir: process.env.AGENT_ROUTER_PROMPTS_DIR,
     },
   }),
+  new JobStore(workspaceJobFiles(cwd, process.env.AGENT_ROUTER_STATE_DIR)),
 );
 
 const server = createMcpServer(router);

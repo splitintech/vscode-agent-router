@@ -71,15 +71,16 @@ export const cursorAdapter: PeerAdapter = {
       { ...ctx.env, CURSOR_API_KEY: apiKey },
     );
 
-    const data = res.data as { agent?: { id?: string }; run?: { id?: string }; id?: string };
+    const data = res.data as { agent?: { id?: string; latestRunId?: string }; run?: { id?: string }; id?: string };
     const jobId = data?.agent?.id || data?.id;
     return result(req, {
-      ok: res.ok,
+      ok: res.ok && Boolean(jobId),
       runtime: "cloud",
       transport: "api",
       jobId,
+      runId: data?.run?.id || data?.agent?.latestRunId,
       data: res.data,
-      error: res.ok ? undefined : res.text,
+      error: res.ok ? (jobId ? undefined : "Cursor returned no agent ID") : res.text,
     });
   },
   async probe(ctx) {

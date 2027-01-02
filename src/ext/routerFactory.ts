@@ -1,13 +1,13 @@
 import * as vscode from "vscode";
 import { AgentRouter, createContext } from "../core/router";
-import { JobStore, type Job } from "../core/jobs";
+import { JobStore } from "../core/jobs";
 import {
   loadMergedCatalog,
   PeerRegistry,
   resolveCatalogPath,
 } from "../core/registry";
 
-const JOBS_STATE_KEY = "agentRouter.jobs";
+import { workspaceJobFiles } from "../core/fileJobs";
 
 export function readSettings(extensionPath: string) {
   const config = vscode.workspace.getConfiguration("agentRouter");
@@ -48,27 +48,19 @@ export function makeRouter(
   context: vscode.ExtensionContext,
 ): AgentRouter {
   const { catalogPath, ctx } = readSettings(context.extensionPath);
-  const persist = {
-    load(): Job[] {
-      return (context.globalState.get<Job[]>(JOBS_STATE_KEY) ?? []).filter(
-        (job) => job && job.id,
-      );
-    },
-    save(jobs: Job[]) {
-      void context.globalState.update(JOBS_STATE_KEY, jobs);
-    },
-  };
   return new AgentRouter(
     new PeerRegistry(loadMergedCatalog(catalogPath)),
     ctx,
-    new JobStore(persist),
+    new JobStore(workspaceJobFiles(ctx.cwd, process.env.AGENT_ROUTER_STATE_DIR)),
   );
 }
 
 export function mcpEnv(context: vscode.ExtensionContext): NodeJS.ProcessEnv {
   const { catalogPath, ctx } = readSettings(context.extensionPath);
   return {
-    ...process.env,
+    ELECTRON_RUN_AS_NODE: "1",
+    AGENT_ROUTER_STATE_DIR: process.env.AGENT_ROUTER_STATE_DIR,
+    AGENT_ROUTER_EDITOR_SCHEME: vscode.env.uriScheme,
     AGENT_ROUTER_CWD: ctx.cwd,
     AGENT_ROUTER_TIMEOUT_MS: String(ctx.settings.timeoutMs),
     AGENT_ROUTER_CATALOG: catalogPath ?? "",

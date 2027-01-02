@@ -56,6 +56,7 @@ export async function launchIdePeer(
     url,
     data: {
       note,
+      delivery: "launch-only",
       extensionId: EXTENSION[peer],
       innerUri: peer === "claude" ? encodeClaudeHandoffUri(prompt) : undefined,
       commands:

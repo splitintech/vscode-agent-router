@@ -20,9 +20,8 @@ export function startJobPoller(
       void interval;
       for (const job of router.jobs.list()) {
         if (isTerminalStatus(job.status)) continue;
-        const next = await pollJob(job, router.ctx);
+        const next = router.jobs.upsert(await pollJob(job, router.ctx));
         const changed = next.status !== job.status;
-        router.jobs.upsert(next);
         const projectId = router.ctx.settings.projectId;
         if (changed) {
           const postedHq = await postHqJob(router.ctx, next, projectId);

@@ -28,8 +28,8 @@ export function activate(context: vscode.ExtensionContext): void {
     const ready = probes.filter((probe) => Object.values(probe.available).some(Boolean)).length;
     const last = router.jobs.list()[0];
     status.text = last
-      ? `Agent Router: ${ready} peers · ${last.peer} ${last.status}`
-      : `Agent Router: ${ready} peers ready`;
+      ? `Agent Router: ${ready} peers detected · ${last.peer} ${last.status}`
+      : `Agent Router: ${ready} peers detected`;
     jobsTree.refresh();
   };
 
@@ -38,18 +38,23 @@ export function activate(context: vscode.ExtensionContext): void {
     void refreshStatus();
   };
 
+  let mcpHost = startMcpHost(context, output);
   context.subscriptions.push(
     output,
     status,
     vscode.window.registerTreeDataProvider("agentRouter.peers", peersTree),
     vscode.window.registerTreeDataProvider("agentRouter.jobs", jobsTree),
-    startMcpHost(context, output),
+    new vscode.Disposable(() => mcpHost.dispose()),
     startJobPoller(getRouter, jobsTree, output),
     vscode.window.registerUriHandler({
       handleUri: (uri) => handleRouterUri(uri),
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("agentRouter")) rebuild();
+      if (event.affectsConfiguration("agentRouter")) {
+        rebuild();
+        mcpHost.dispose();
+        mcpHost = startMcpHost(context, output);
+      }
     }),
   );
 
@@ -124,13 +129,32 @@ export function activate(context: vscode.ExtensionContext): void {
       if (!result.ok) vscode.window.showErrorMessage(result.error || SLACK_CLI_INSTALL_HINT);
       else vscode.window.showInformationMessage("Posted to Slack.");
     }),
-    vscode.commands.registerCommand("agentRouter.openJob", async (job?: Job) => {
-      const target = job ?? getRouter().jobs.list()[0];
-      if (!target?.url) {
-        vscode.window.showInformationMessage("No job URL to open.");
+    vscode.commands.registerCommand("agentRouter.listJobs", () => {
+      const jobs = getRouter().jobs.list();
+      jobsTree.refresh();
+      return jobs;
+    }),
+    vscode.commands.registerCommand("agentRouter.importLegacyJob", async () => {
+      const old = context.globalState.get<Job[]>("agentRouter.jobs") ?? [];
+      if (!old.length) {
+        void vscode.window.showInformationMessage("No jobs were saved by the earlier extension.");
         return;
       }
-      await vscode.env.openExternal(vscode.Uri.parse(target.url));
+      const item = await vscode.window.showQuickPick(old.map(job => ({
+        label: `${job.peer} · ${job.id}`, description: job.createdAt, job,
+      })), { title: "Select an earlier job to copy into this workspace" });
+      if (item) { getRouter().jobs.upsert(item.job); jobsTree.refresh(); }
+    }),
+    vscode.commands.registerCommand("agentRouter.openJob", async (job?: Job) => {
+      const target = job ?? getRouter().jobs.list()[0];
+      if (!target) return;
+      output.clear();
+      output.appendLine(JSON.stringify(target, null, 2));
+      output.show(true);
+      if (target.url && /^https?:\/\//i.test(target.url)) {
+        const open = await vscode.window.showInformationMessage("Open the provider job?", "Open");
+        if (open) await vscode.env.openExternal(vscode.Uri.parse(target.url));
+      }
     }),
     vscode.commands.registerCommand("agentRouter.showPeer", (item?: PeerItem) => {
       if (!item) return;

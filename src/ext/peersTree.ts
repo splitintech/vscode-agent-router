@@ -24,7 +24,7 @@ export class PeerItem extends vscode.TreeItem {
 class TransportItem extends vscode.TreeItem {
   constructor(label: string, ok: boolean | undefined, detail: string) {
     super(label, vscode.TreeItemCollapsibleState.None);
-    this.description = ok ? "ready" : "missing";
+    this.description = ok === undefined ? "unverified" : ok ? "detected" : "missing";
     this.iconPath = new vscode.ThemeIcon(ok ? "check" : "circle-slash");
     this.tooltip = detail;
   }
@@ -57,14 +57,9 @@ export class PeersTreeProvider implements vscode.TreeDataProvider<vscode.TreeIte
     }
     if (element instanceof PeerItem) {
       const { available, detail } = element.probe;
-      return ["mcp", "cli", "api", "ide"].map(
-        (key) =>
-          new TransportItem(
-            key,
-            available[key as keyof typeof available],
-            detail[key] ?? "",
-          ),
-      );
+      const transports = ["mcp", "cli", "api", "ide"] as const;
+      return transports.filter((key) => key in detail)
+        .map((key) => new TransportItem(key, available[key], detail[key]));
     }
     return [];
   }

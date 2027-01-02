@@ -2,7 +2,12 @@
   "mcpServers": {
     "agent-router": {
       "command": "node",
-      "args": ["dist/mcp.js"]
+      "args": [
+        "/absolute/path/to/installed/extension/dist/mcp.js"
+      ],
+      "env": {
+        "AGENT_ROUTER_CWD": "/absolute/path/to/workspace"
+      }
     }
   }
 }

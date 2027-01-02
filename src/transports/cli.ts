@@ -135,7 +135,7 @@ export function assertAllowedSubcommand(
     throw new Error("CLI call needs at least one argument");
   }
   const allowed = allow.some(
-    (token) => head === token || head.startsWith(token),
+    (token) => head === token,
   );
   if (!allowed) {
     throw new Error(
