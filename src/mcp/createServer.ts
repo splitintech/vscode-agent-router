@@ -121,7 +121,7 @@ export function createMcpServer(router: AgentRouter): McpServer {
   server.registerTool(
     "list_jobs",
     {
-      description: "List this workspace’s jobs, including provider results and launch-only IDE handoffs.",
+      description: "List this workspace’s jobs, including provider results, CLI stdout and stderr, and launch-only IDE handoffs.",
     },
     async () => json(router.jobs.list()),
   );
@@ -129,7 +129,7 @@ export function createMcpServer(router: AgentRouter): McpServer {
   server.registerTool(
     "job_status",
     {
-      description: "Get or refresh one Agent Router job by id.",
+      description: "Get or refresh one Agent Router job by id, including its saved CLI stdout and stderr when present.",
       inputSchema: {
         jobId: z.string(),
         refresh: z.boolean().optional(),

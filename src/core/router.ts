@@ -133,6 +133,7 @@ export class AgentRouter {
         runId: result.runId,
         url: result.url || extracted.url,
         stdout: result.stdout ?? (result.data === undefined ? undefined : JSON.stringify(result.data)),
+        stderr: result.stderr,
         status: result.runtime === "ide" ? "handed_off"
           : result.runtime === "cloud" && peer.id === "cursor" ? "running" : "succeeded",
         error: result.error,
